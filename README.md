@@ -1,0 +1,1 @@
+# paula-diniz-studio-sdk-swift-lib
