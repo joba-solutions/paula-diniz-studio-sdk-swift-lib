@@ -52,7 +52,7 @@ public struct Link<Result>: Sendable {
     public func expand(_ params: [String: String]) -> Link<Result> {
         var expandedHref = href
         for (name, value) in params {
-            let escaped = value.addingPercentEncoding(withAllowedCharacters: .studioPathSegment) ?? value
+            let escaped = value.addingPercentEncoding(withAllowedCharacters: .studioUnreserved) ?? value
             expandedHref = expandedHref.replacingOccurrences(of: "{\(name)}", with: escaped)
         }
         return Link(
@@ -62,10 +62,32 @@ public struct Link<Result>: Sendable {
             templated: false
         )
     }
+
+    public func withQuery(_ query: [String: String]) -> Link<Result> {
+        let encoded = query
+            .filter { !$0.value.isEmpty }
+            .sorted { $0.key < $1.key }
+            .map { entry in
+                let name = entry.key.addingPercentEncoding(withAllowedCharacters: .studioUnreserved) ?? entry.key
+                let value = entry.value.addingPercentEncoding(withAllowedCharacters: .studioUnreserved) ?? entry.value
+                return "\(name)=\(value)"
+            }
+            .joined(separator: "&")
+        guard !encoded.isEmpty else {
+            return self
+        }
+        let separator = href.contains("?") ? "&" : "?"
+        return Link(
+            href: "\(href)\(separator)\(encoded)",
+            rel: rel,
+            httpMethod: httpMethod,
+            templated: templated
+        )
+    }
 }
 
 private extension CharacterSet {
-    static let studioPathSegment = CharacterSet(
+    static let studioUnreserved = CharacterSet(
         charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
     )
 }

@@ -78,11 +78,15 @@ public struct StudioClient: Sendable {
         return try await get(Self.homeLink)
     }
 
-    public func get<Result: Decodable>(_ link: Link<Result>, params: [String: String] = [:]) async throws -> Result {
-        guard link.httpMethod == "GET" else {
-            throw StudioError.unsupportedMethod(rel: link.rel, method: link.httpMethod)
+    public func get<Result: Decodable>(
+        _ link: Link<Result>,
+        params: [String: String] = [:],
+        query: [String: String] = [:]
+    ) async throws -> Result {
+        let expanded = link.expand(params).withQuery(query)
+        guard expanded.httpMethod == "GET" else {
+            throw StudioError.unsupportedMethod(rel: expanded.rel, method: expanded.httpMethod)
         }
-        let expanded = link.expand(params)
         let data = try await fetch(expanded)
         return try JSONDecoder().decode(Result.self, from: data)
     }
