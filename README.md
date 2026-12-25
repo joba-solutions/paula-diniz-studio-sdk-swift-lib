@@ -86,7 +86,7 @@ let artwork = try await client.get(links.artwork, params: ["id": artworkID])
 let media = try await client.get(links.media, params: ["id": mediaID])
 ```
 
-`Link.expand` returns a concrete link when the caller wants the expanded link first.
+`Link.expand` returns a concrete link when the caller wants the expanded link first. Pass `query` to append non-empty query parameters, or call `Link.withQuery` before the request: `try await client.get(links.artworks, query: ["published": "true"])`.
 
 ## Client
 

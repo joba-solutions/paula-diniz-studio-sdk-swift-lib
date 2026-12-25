@@ -106,6 +106,29 @@ struct StudioClientTests {
         )
     }
 
+    @Test("get filters artworks with query parameters")
+    func getFiltersArtworksWithQuery() async throws {
+        let baseURL = try testBaseURL()
+        let session = makeStubSession()
+        defer { session.invalidateAndCancel() }
+        let artworksData = try Fixture.data("artworks")
+        StubURLProtocol.configure { _ in .ok(artworksData) }
+
+        let links = try homeLinks()
+        let client = makeClient(baseURL: baseURL, session: session, token: "secret-token")
+        let collection = try await client.get(links.artworks, query: ["published": "true"])
+
+        #expect(collection.artworks.count == 2)
+        #expect(StubURLProtocol.requests.count == 1)
+        let request = try #require(StubURLProtocol.requests.first)
+        #expect(
+            request.url?.absoluteString
+                == "https://api.studio.example.com/artworks?published=true"
+        )
+        #expect(request.method == "GET")
+        #expect(request.headers["Authorization"] == "Bearer secret-token")
+    }
+
     @Test("get follows a typed link built from a wire link")
     func getFollowsWireLink() async throws {
         let baseURL = try testBaseURL()
